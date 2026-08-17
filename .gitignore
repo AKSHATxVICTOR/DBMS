@@ -1,0 +1,11 @@
+/build/
+/.cache/
+/plaindb-data/
+*.pdb
+*.table
+*.index
+*.log
+*.exe
+*.obj
+*.o
+

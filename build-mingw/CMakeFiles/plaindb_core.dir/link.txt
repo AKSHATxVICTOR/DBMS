@@ -1,0 +1,2 @@
+C:\msys64\mingw64\bin\ar.exe qc libplaindb_core.a CMakeFiles/plaindb_core.dir/src/cli/Context.cpp.obj CMakeFiles/plaindb_core.dir/src/cli/Repl.cpp.obj CMakeFiles/plaindb_core.dir/src/language/Lexer.cpp.obj CMakeFiles/plaindb_core.dir/src/language/Parser.cpp.obj CMakeFiles/plaindb_core.dir/src/types/Value.cpp.obj
+C:\msys64\mingw64\bin\ranlib.exe libplaindb_core.a
