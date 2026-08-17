@@ -150,7 +150,10 @@ private:
 };
 
 Command parseShow(Cursor& c, cli::ContextLevel context) {
-    if (context == cli::ContextLevel::Root) { const bool explicitDb = c.takeWord("db"); c.requireEnd(); return ShowDatabasesCommand{explicitDb}; }
+    if (context == cli::ContextLevel::Root) {
+        if (c.takeWord("tables")) throw ParseError("'show tables' is valid only in database context");
+        const bool explicitDb = c.takeWord("db"); c.requireEnd(); return ShowDatabasesCommand{explicitDb};
+    }
     if (context == cli::ContextLevel::Database) { if (c.takeWord("tables")) c.requireEnd(); else c.requireEnd(); return ShowTablesCommand{}; }
     ShowRecordsCommand result;
     if (c.takeWord("first")) { result.first = c.count(); c.requireEnd(); return result; }
@@ -187,16 +190,30 @@ Command Parser::parse(const std::string& input, cli::ContextLevel context) const
         return parseShow(c, context);
     }
     if (context == cli::ContextLevel::Root) {
-        if (c.takeWord("create")) { c.requireWord("db"); const auto name = c.nameUntil(""); c.requireEnd(); return CreateDatabaseCommand{name}; }
+        if (c.takeWord("create")) {
+            if (c.takeWord("table")) throw ParseError("'create table' is valid only in database context; connect to a database first");
+            c.requireWord("db"); const auto name = c.nameUntil(""); c.requireEnd(); return CreateDatabaseCommand{name};
+        }
         if (c.takeWord("connect")) { const auto name = c.nameUntil(""); c.requireEnd(); return ConnectCommand{name}; }
-        if (c.takeWord("delete")) { c.requireWord("db"); const auto name = c.nameUntil(""); c.requireEnd(); return DeleteDatabaseCommand{name}; }
+        if (c.takeWord("delete")) {
+            if (c.takeWord("table")) throw ParseError("'delete table' is valid only in database context; connect to a database first");
+            c.requireWord("db"); const auto name = c.nameUntil(""); c.requireEnd(); return DeleteDatabaseCommand{name};
+        }
         if (c.takeWord("info")) { const auto name = c.nameUntil(""); c.requireEnd(); return InfoDatabaseCommand{name}; }
+        if (c.wordIs("describe") || c.wordIs("insert") || c.wordIs("count")) throw ParseError("That command is valid only in table context");
     } else if (context == cli::ContextLevel::Database) {
-        if (c.takeWord("create")) { c.requireWord("table"); const auto name = c.nameUntil(""); c.requireEnd(); return CreateTableCommand{name}; }
+        if (c.takeWord("create")) {
+            if (c.takeWord("db")) throw ParseError("'create db' is valid only in root context; use '..' first");
+            c.requireWord("table"); const auto name = c.nameUntil(""); c.requireEnd(); return CreateTableCommand{name};
+        }
         if (c.takeWord("connect")) { const auto name = c.nameUntil(""); c.requireEnd(); return ConnectCommand{name}; }
         if (c.takeWord("describe")) { const auto name = c.nameUntil(""); c.requireEnd(); return DescribeTableCommand{name}; }
         if (c.takeWord("rename")) { c.requireWord("table"); const auto oldName = c.nameUntil("to"); c.requireWord("to"); const auto newName = c.nameUntil(""); c.requireEnd(); return RenameTableCommand{oldName, newName}; }
-        if (c.takeWord("delete")) { c.requireWord("table"); const auto name = c.nameUntil(""); c.requireEnd(); return DeleteTableCommand{name}; }
+        if (c.takeWord("delete")) {
+            if (c.takeWord("db")) throw ParseError("'delete db' is valid only in root context; use '..' first");
+            c.requireWord("table"); const auto name = c.nameUntil(""); c.requireEnd(); return DeleteTableCommand{name};
+        }
+        if (c.wordIs("insert") || c.wordIs("count") || c.wordIs("change")) throw ParseError("That command is valid only in table context; connect to a table first");
     } else {
         if (c.takeWord("insert")) { return InsertCommand{c.assignments(false)}; }
         if (c.takeWord("count")) { CountCommand result; if (c.takeWord("where")) result.condition = c.condition(); c.requireEnd(); return result; }

@@ -36,4 +36,8 @@ if(BUILD_TESTING)
     add_executable(lexer_test tests/LexerTest.cpp)
     target_link_libraries(lexer_test PRIVATE plaindb_core)
     add_test(NAME lexer_test COMMAND lexer_test)
+
+    add_executable(parser_context_test tests/ParserContextTest.cpp)
+    target_link_libraries(parser_context_test PRIVATE plaindb_core)
+    add_test(NAME parser_context_test COMMAND parser_context_test)
 endif()
